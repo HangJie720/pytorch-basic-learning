@@ -18,7 +18,7 @@ Path names refer to a normal upstream tree (`torch/`, `torch/csrc/`, `aten/`,
 - [architecture](architecture/) — layered source map
 - [compile](compile/) — `torch.compile` / Dynamo / Inductor
 - [c10_aten](c10_aten/) — Dispatcher & DispatchKey
-- [allocator](allocator/) — CUDACachingAllocator & expandable segments
+- [allocator](allocator/) — CUDACachingAllocator ([basics](allocator/basics/) · [expandable_segments](allocator/expandable_segments/))
 - [cudagraph](cudagraph/) — CUDA Graph capture / replay
 - [distributed](distributed/) — c10d / NCCL / FSDP / …
 - [tensor](tensor/) · [autograd](autograd/) · [nn](nn/) · [cuda](cuda/) · [export](export/)
