@@ -76,16 +76,17 @@ and `LOCAL_RANK`.
 
 | Subdir | Focus |
 | --- | --- |
-| [collectives](collectives/) | Eight NCCL collectives, one smoke test each — the vocabulary every higher API expands into |
-| [symmetric](symmetric/) | One-sided `put` / `get` + signal on a shared window (P2P), next to two-sided collectives |
+| [collectives](collectives/) | Two-sided NCCL — [principles](collectives/principles/) + eight-op catalog/smokes |
+| [symmetric](symmetric/) | One-sided PGAS — [principles](symmetric/principles/) + put/get / round-trip cases |
 | [fsdp](fsdp/) | Shard params, grads, and optimizer state; AllGather / ReduceScatter instead of a full AllReduce |
 | [device_mesh](device_mesh/) | N-D rank grid and DTensor placements — the substrate under FSDP2 and tensor parallel |
 | [pipelining](pipelining/) | Split a deep model into stages; micro-batch schedule over P2P `send` / `recv` |
 | [rpc](rpc/) | Remote function calls and distributed autograd for irregular (non-SPMD) graphs |
 | [checkpoint](checkpoint/) | Save and load **sharded** state dicts in parallel; reshard when the world size changes |
 
-**Suggested path:** start with **collectives** (the contract), then
-**symmetric** (two-sided vs one-sided), then FSDP / mesh / pipeline, which
+**Suggested path:** start with [collectives/principles](collectives/principles/)
+(the two-sided contract), then [symmetric/principles](symmetric/principles/)
+(one-sided), then FSDP / mesh / pipeline, which
 only reuse those primitives. Checkpoint is how a sharded run actually
 restarts. RPC is the other shape of “distributed” — remote calls, not a
 collective.
