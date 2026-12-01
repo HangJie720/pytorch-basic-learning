@@ -1,13 +1,25 @@
 # collectives — NCCL collective ops
 
-Eight 8-rank smoke tests, one per NCCL collective. Parent module: [`../`](../).
+Parent: [`../`](../).
 
-For each case below:
+| Subdir | Focus |
+| --- | --- |
+| [principles](principles/) | Two-sided contract, ProcessGroup→NCCL stack, identities, flexible 2+ GPU AllReduce |
+| *(this README)* | Eight official + case diagrams and 8-GPU smokes |
 
-1. **Official diagram** — NVIDIA NCCL User Guide (no watermark), width 640  
-2. **Case diagram** — this repo’s inputs / expected values for `test_*.py`, width 640  
+**Start here for the story:** [`principles/`](principles/). Contrast one-sided peer access in [`../symmetric/`](../symmetric/).
 
 ## How to run
+
+Principles (any `≥2` GPUs):
+
+```bash
+cd distributed/collectives/principles
+./run_allreduce.sh
+NPROC_PER_NODE=4 ./run_allreduce.sh --N 4096
+```
+
+Eight-rank catalog (default `NPROC_PER_NODE=8`):
 
 ```bash
 cd distributed/collectives
@@ -15,13 +27,17 @@ cd distributed/collectives
 ./run_broadcast.sh --N 4096 --root 2 --dtype float16
 ```
 
-- Needs 8 GPUs. `NPROC_PER_NODE` defaults to 8.
 - `torchrun` injects `RANK` / `WORLD_SIZE` / `LOCAL_RANK`. Backend defaults to NCCL.
 - Every rank must enter the same collective with the same length and dtype.
 - `root` / `src` / `dst` are **rank ids**, not CUDA device ids.
-- Each `run_*.sh` uses a different default `MASTER_PORT` (29500–29507).
+- Catalog `run_*.sh` uses ports 29500–29507; principles uses 29600.
 
 **Rules that catch most hangs:** all ranks call the collective; count and dtype match; `root` is a logical rank.
+
+For each catalog case below:
+
+1. **Official diagram** — NVIDIA NCCL User Guide (no watermark), width 640  
+2. **Case diagram** — this repo’s inputs / expected values for `test_*.py`, width 640  
 
 ---
 
