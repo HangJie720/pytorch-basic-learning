@@ -28,10 +28,11 @@ reference shape):
 | [compile](compile/) | Dynamo → AOTAutograd → Inductor (fusion / graphs) |
 | [export](export/) | Sound `ExportedProgram` vs compile vs TorchScript |
 | [cuda](cuda/) | Streams, events, P2P; link to allocator / graphs |
+| [greenctx](greenctx/) | CUDA Green Contexts — SM carveout vs stream priority |
 | [allocator](allocator/) | Caching pools ([basics](allocator/basics/)) + VMM ([expandable_segments](allocator/expandable_segments/)) |
 | [cudagraph](cudagraph/) | Capture once, `cudaGraphLaunch` replay; static addresses |
 | [distributed](distributed/) | c10d / NCCL primitives → FSDP / mesh / pipeline / … |
 
 **Suggested path:** `architecture` → `tensor` → `c10_aten` → `autograd` /
-`nn` → `cuda` → `allocator` → `cudagraph` → `compile` / `export` →
-`distributed`.
+`nn` → `cuda` → `greenctx` → `allocator` → `cudagraph` → `compile` /
+`export` → `distributed`.

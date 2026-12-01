@@ -18,7 +18,9 @@ copies are the other special case: `tensor.to(other_gpu)` stays on the devices
 when peer access is on, and bounces through host memory when it is not.
 
 Memory-pool policy itself lives in [`../allocator`](../allocator/). Capture /
-replay lives in [`../cudagraph`](../cudagraph/).
+replay lives in [`../cudagraph`](../cudagraph/). SM carveout for
+latency-sensitive work beside bulk kernels:
+[`../greenctx`](../greenctx/).
 
 ## Call path (picture)
 
