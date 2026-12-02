@@ -89,6 +89,37 @@ use `cudaDeviceGetExecutionCtx()`.
 PyTorch’s `ctx.Stream()` + `torch.cuda.stream(stream)` is the same idea:
 **do not rely on deprecated `set_context` / `pop_context`** for new code.
 
+## Call path (`torch.cuda.green_contexts`)
+
+From the Python wrapper down to the Driver APIs that actually provision SMs
+and bind streams:
+
+<img src="images/greenctx_call_stack.jpg" width="640" alt="GreenContext Python API through pybind, ATen, resource carve, cuGreenCtxCreate, stream create, CUDA driver" />
+
+1. **`torch.cuda.green_contexts`** — `GreenContext.create(...)` / `ctx.Stream()`
+   / (legacy) `set_context` · `pop_context` in `torch/cuda/green_contexts.py`.
+2. **`torch/csrc/cuda/GreenContext.cpp`** — pybind class
+   `torch._C._CUDAGreenContext`; `Stream()` returns
+   `torch.cuda.ExternalStream` wrapping the raw `CUstream`.
+3. **`at::cuda::GreenContext`** — `ATen/cuda/CUDAGreenContext.cpp` owns the
+   `CUgreenCtx`, converted `CUcontext`, and a small stream pool
+   (`kStreamPerGreenContextPool`).
+4. **Resource carve** — `cuDeviceGetDevResource` (SM and optional WQ) →
+   `cuDevSmResourceSplitByCount` → pack resources →
+   `cuDevResourceGenerateDesc`.
+5. **`cuGreenCtxCreate`** — provision the green context
+   (`CU_GREEN_CTX_DEFAULT_STREAM`); then `cuCtxFromGreenCtx` for the
+   convertible primary-like handle used by set/pop.
+6. **`cuGreenCtxStreamCreate`** — non-blocking side stream bound to that green
+   ctx; wrapped as `CUDAStream` / `ExternalStream` for Python.
+7. **CUDA Driver** — kernels / memops launched under
+   `with torch.cuda.stream(stream)` run only on the provisioned SMs/WQs.
+
+`create` covers steps 4–5; `Stream()` is step 6. The Runtime names in the
+blog (`cudaGreenCtxCreate`, `cudaExecutionCtxStreamCreate`, …) are the same
+surface with `cuda*` prefixes — PyTorch’s ATen path uses the Driver `cu*`
+entry points via `c10::cuda::DriverAPI`.
+
 ## CUDA Runtime recipe (blog §Example) ↔ PyTorch
 
 NVIDIA’s critical/bulk sample does four host steps. PyTorch collapses most of
@@ -209,10 +240,12 @@ matmul → SKIP with a clear reason if CUDA/bindings/build are missing.
 | Topic | Path / symbol |
 | --- | --- |
 | Python | `torch/cuda/green_contexts.py` |
-| C++ extension | `torch._C._CUDAGreenContext` |
-| Runtime create | `cudaGreenCtxCreate` → `cudaExecutionContext_t` |
-| Runtime stream | `cudaExecutionCtxStreamCreate` |
-| Resource query/split | `cudaDeviceGetDevResource`, `cudaDevSmResourceSplit`, `cudaDevResourceGenerateDesc` |
+| pybind | `torch/csrc/cuda/GreenContext.cpp` → `torch._C._CUDAGreenContext` |
+| ATen | `aten/src/ATen/cuda/CUDAGreenContext.{h,cpp}` · `at::cuda::GreenContext` |
+| Driver create | `cuGreenCtxCreate` (+ `cuCtxFromGreenCtx`) |
+| Driver stream | `cuGreenCtxStreamCreate` → `ExternalStream` / `CUDAStream` |
+| Resource query/split | `cuDeviceGetDevResource`, `cuDevSmResourceSplitByCount`, `cuDevResourceGenerateDesc` |
+| Runtime equivalents (blog) | `cudaGreenCtxCreate`, `cudaExecutionCtxStreamCreate`, `cudaDeviceGetDevResource`, … |
 | Full device ctx | `cudaDeviceGetExecutionCtx` |
 
 ## References
